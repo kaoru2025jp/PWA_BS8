@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>計算エンジン</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #eef2ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.container {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  width: 320px;
+}
+
+.logo {
+  font-size: 60px;
+  text-align: center;
+}
+
+h2 {
+  text-align: center;
+}
+
+input {
+  width: 100%;
+  margin: 5px 0;
+  padding: 10px;
+}
+
+button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+}
+
+.loading::after {
+  content: "";
+  display: block;
+  margin: 10px auto;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #ccc;
+  border-top: 3px solid blue;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- 👇ここがロゴ（スマホに変更済み） -->
+  <img src="https://img.icons8.com/ios/50/calculator.png" class="logo">
+
+  <h2>計算エンジン</h2>
+
+  <input id="B" placeholder="B" oninput="updateTable()">
+<input id="S" placeholder="S" oninput="updateTable()">
+<input id="O1" placeholder="O1" oninput="updateTable()">
+<input id="O2" placeholder="O2" oninput="updateTable()">
+  <input id="r" placeholder="r">
+ 
+
+  <button onclick="calc()">計算する</button>
+
+  <div id="resultBox"></div>
+
+</div>
+<div style="margin-top:10px;">
+  <button onclick="showSection('econ')">貸借対照表</button>
+  <button onclick="showSection('law')">法的整理</button>
+</div>
+  <div id="econ">
+  <h3>有価証券間の価格関係と評価構造</h3>
+
+  <table border="1" style="width:100%; border-collapse:collapse; text-align:center;">
+  <tr>
+    <th>変数</th>
+    <th>意味</th>
+    <th>入力値</th>
+  </tr>
+  <tr>
+    <td>S</td>
+    <td>市場価格（基準値）</td>
+    <td id="valS">-</td>
+  </tr>
+  <tr>
+    <td>B</td>
+    <td>政府証券価格</td>
+    <td id="valB">-</td>
+  </tr>
+  <tr>
+    <td>O1</td>
+    <td>オプションコスト1</td>
+    <td id="valO1">-</td>
+  </tr>
+  <tr>
+    <td>O2</td>
+    <td>オプションコスト2</td>
+    <td id="valO2">-</td>
+  </tr>
+
+  <tr>
+  <td>評価</td>
+  <td>S - B + O1 + O2</td>
+  <td id="valCalc">-</td>
+  </tr>
+</table>
+
+  <h4 style="margin-top:15px;">計算式</h4>
+  <div style="background:#f4f4f4; padding:10px; border-radius:8px;">
+    S - B + O1 + O2
+  </div>
+</div>
+
+</div>
+
+<div id="law" style="display:none;">
+  <h4>法的整理（モデル的条文）</h4>
+  法的整理（モデル的条文）
+
+<p>第1条</p>
+SX1 または SX2 のいずれかを、有価証券の交換価格として選択することができる。
+
+<p>第2条</p>
+SX は、抵当権の償却価格として採用することができる。
+
+<p>第3条</p>
+前条の価格を採用した場合、当該取引において発生するオプション的コストは、市場コストとして認識される。
+
+<p>第4条</p>
+SX1・SX2の各価格は、融資の直接的な斡旋価格として用いることはできない。
+
+<p>第5条</p>
+本取引において仲介的役割を果たす主体は、政府証券（B）および関連有価証券（SX1・SX2）に基づく価格差に対し、一定の取り分を設定することができる。
+</div>
+
+
+
+
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyzhpBotZwuLks2j-TdcVrCF94d-phhSxzOYt6gmEp3z9wLREV0EtBVQtlgOPv7sOoosQ/exec";
+
+
+async function calc() {
+  const B = Number(document.getElementById("B").value);
+  const S = Number(document.getElementById("S").value);
+  const O1 = Number(document.getElementById("O1").value);
+  const O2 = Number(document.getElementById("O2").value);
+  const r = Number(document.getElementById("r").value);
+
+  const box = document.getElementById("resultBox");
+  box.innerHTML = '<div class="loading">計算中...</div>';
+
+  try {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      body: JSON.stringify({ B, S,O1,O2 })
+    });
+
+    const data = await res.json();
+   
+     
+   
+    const T1 = Number(data.T1);
+    const T2 = Number(data.T2);
+
+    const SX1 = ((B * (T1 / T2)) - O1) / ((T1/T2) * Math.exp(-r * 0.95));
+    const SX2 = ((B * (T1 / T2) )- O2) / ((T1/T2) * Math.exp(-r * 0.95));
+
+    box.innerHTML = `
+      
+      <hr>
+      <div>SX1: ${SX1.toFixed(4)}</div>
+      <div>SX2: ${SX2.toFixed(4)}</div>
+   ` ;
+  } catch (e) {
+    box.innerHTML = 'エラー';
+    
+  }
+}
+
+ 
+
+function showSection(type) {
+  document.getElementById("econ").style.display = "none";
+  document.getElementById("law").style.display = "none";
+
+  document.getElementById(type).style.display = "block";
+}
+
+function updateTable() {
+  const S = Number(document.getElementById("S").value) || 0;
+  const B = Number(document.getElementById("B").value) || 0;
+  const O1 = Number(document.getElementById("O1").value) || 0;
+  const O2 = Number(document.getElementById("O2").value) || 0;
+
+  document.getElementById("valS").innerText = S || "-";
+  document.getElementById("valB").innerText = B || "-";
+  document.getElementById("valO1").innerText = O1 || "-";
+  document.getElementById("valO2").innerText = O2 || "-";
+
+  // 👇ここが重要（リアルタイム計算）
+  const result = S - B + O1 + O2;
+  document.getElementById("valCalc").innerText = result.toFixed(4);
+}
+
+</script>
+
+</body>
+</html>
